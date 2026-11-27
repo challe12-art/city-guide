@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>City guide: eat, wander, play</title>
+<style>
+:root{--bg:#f3f5f7;--surface:#fff;--ink:#14202b;--muted:#5a6a78;--line:#d5dce2;--blue:#1f4e9c;--blue-ink:#fff;--sun:#f2c230;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1820;--surface:#17232e;--ink:#e9eef2;--muted:#9aabb8;--line:#2a3a47;--blue:#7aa7f0;--blue-ink:#0f1820}}
+:root[data-theme="dark"]{--bg:#0f1820;--surface:#17232e;--ink:#e9eef2;--muted:#9aabb8;--line:#2a3a47;--blue:#7aa7f0;--blue-ink:#0f1820}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{max-width:760px;margin:0 auto;padding:36px 20px 8px}
+h1{font:700 clamp(2.2rem,7vw,3.6rem)/1.05 Georgia,"Times New Roman",serif;margin:0 0 10px;letter-spacing:-.02em}
+header p{margin:0;color:var(--muted);max-width:52ch}
+.bar{max-width:760px;margin:0 auto;padding:16px 20px 6px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:inherit;border:1.5px solid var(--blue);background:transparent;color:var(--blue);padding:7px 16px;border-radius:999px;cursor:pointer;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--blue);color:var(--blue-ink)}
+.chip:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input,select{font:inherit;padding:9px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+input{flex:1 1 160px;min-width:0}
+select{font-weight:600}
+main{max-width:760px;margin:0 auto;padding:8px 20px 24px}
+.count{color:var(--muted);font-size:.9rem;margin:10px 0 4px}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:6px 1fr auto;gap:0 16px;padding:18px 0;border-bottom:1px solid var(--line)}
+li::before{content:"";background:var(--blue);border-radius:3px}
+li[data-t="fun"]::before{background:var(--sun)}
+h2{font:700 1.2rem/1.25 Georgia,serif;margin:0}
+.meta{color:var(--muted);font-size:.88rem;margin:2px 0 6px}
+.desc{margin:0}
+.go{align-self:start;color:var(--blue);font-weight:600;text-decoration:none;border-bottom:1.5px solid currentColor;white-space:nowrap}
+.empty{display:block;border:0;padding:32px 0;color:var(--muted)}
+.other{max-width:760px;margin:0 auto;padding:8px 20px 8px}
+.other h3{font:700 1.1rem Georgia,serif;margin:0 0 4px}
+.other p{margin:0 0 10px;color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:600;border:0;background:var(--blue);color:var(--blue-ink);padding:9px 18px;border-radius:10px;cursor:pointer}
+#links{margin-top:10px;display:flex;gap:18px;flex-wrap:wrap}
+.ad{max-width:760px;margin:12px auto;padding:0 20px}
+.ad small{display:block;color:var(--muted);font-size:.7rem;margin-bottom:2px}
+footer{max-width:760px;margin:0 auto;padding:16px 20px 40px;color:var(--muted);font-size:.85rem}
+@media (max-width:520px){li{grid-template-columns:6px 1fr}.go{grid-column:2;margin-top:8px;justify-self:start}}
+</style>
+</head>
+<body>
+<header>
+<h1 id="title">Eat, wander, play</h1>
+<p>Well-known food and entertainment spots. Pick a city, filter by type, or search by name or area.</p>
+</header>
+<div class="bar">
+<select id="city" aria-label="Choose a city"></select>
+<div class="chips" role="group" aria-label="Filter by type">
+<button class="chip" data-f="all" aria-pressed="true">All</button>
+<button class="chip" data-f="food" aria-pressed="false">Food</button>
+<button class="chip" data-f="fun" aria-pressed="false">Entertainment</button>
+</div>
+<input id="q" type="search" placeholder="Search spots or areas" aria-label="Search spots or areas">
+</div>
+<div class="ad" id="ad1"></div>
+<main>
+<div class="count" id="count" aria-live="polite"></div>
+<ul id="list"></ul>
+</main>
+<div class="ad" id="ad2"></div>
+<section class="other">
+<h3>Your city isn’t listed?</h3>
+<p>Type any city and get live Google Maps results for food and things to do.</p>
+<div class="row">
+<input id="oc" type="text" placeholder="City name, e.g. Berlin" aria-label="Any city name">
+<button class="btn" id="ob">Find places</button>
+</div>
+<div id="links"></div>
+</section>
+<footer><a href="privacy.html">Privacy policy</a> · The lists are hand-picked from general knowledge, so check opening hours before you go. “Open map” searches Google Maps for the spot.</footer>
+<script>
+/* ---- MONEY SETTINGS: edit these lines ---- */
+var ADSENSE_CLIENT="";   /* e.g. "ca-pub-1234567890123456" from your AdSense account */
+var AD_SLOT_TOP="";      /* ad unit ID for the top banner */
+var AD_SLOT_BOTTOM="";   /* ad unit ID for the bottom banner */
+var CONSENT_OK=false;    /* set true only through your cookie-consent tool (required in the EU/EEA) */
+/* Affiliate links: add a 5th item to a place, e.g. ["Liseberg","Örgrytevägen","fun","...","https://your-partner-link"] */
+function loadAds(){
+if(!ADSENSE_CLIENT||!CONSENT_OK)return;
+var sc=document.createElement("script");sc.async=true;
+sc.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+ADSENSE_CLIENT;
+sc.crossOrigin="anonymous";document.head.appendChild(sc);
+[["ad1",AD_SLOT_TOP],["ad2",AD_SLOT_BOTTOM]].forEach(function(p){
+if(!p[1])return;var d=document.getElementById(p[0]);
+d.innerHTML='<small>Advertisement</small><ins class="adsbygoogle" style="display:block" data-ad-client="'+ADSENSE_CLIENT+'" data-ad-slot="'+p[1]+'" data-ad-format="auto" data-full-width-responsive="true"></ins>';
+(window.adsbygoogle=window.adsbygoogle||[]).push({});});
+}
+</script>
+<script>
+var C={
+gothenburg:{name:"Gothenburg",s:[
+["Feskekôrka","Rosenlundsgatan","food","The “fish church”: a market hall with fresh seafood and a restaurant, in a building shaped like a church."],
+["Stora Saluhallen","Kungstorget","food","Historic indoor market with delis, cheese, fish and small lunch counters."],
+["Café Husaren","Haga Nygata","food","Known for its huge cinnamon bun, the Hagabulle, on Haga’s cobbled street."],
+["Da Matteo","Vallgatan","food","Local coffee roaster and café with good pastries."],
+["Magasinsgatan","City centre","food","A street of restaurants and wine bars, good for an evening out."],
+["Linnégatan","Linné","food","Lively street of cafés, bars and restaurants, popular with locals."],
+["Liseberg","Örgrytevägen","fun","Scandinavia’s best-known amusement park, with a big Christmas market in winter."],
+["Universeum","Södra vägen","fun","Science center with a rainforest, aquarium and hands-on exhibits."],
+["Slottsskogen","Slottsskogen","fun","Large city park with paths, playgrounds and a free zoo."],
+["Gothenburg Museum of Art","Götaplatsen","fun","Nordic and European art at the top of Avenyn."],
+["Gothenburg Opera","Lilla Bommen","fun","Opera, dance and musicals in a striking harbour building."],
+["Paddan boat tour","Kungsportsbron","fun","Sightseeing boats through the canals and out into the harbour."],
+["Haga","Haga","fun","Historic district of wooden houses, vintage shops and cafés. Good for a slow walk."],
+["Kungsportsavenyn","City centre","fun","The main boulevard, lined with restaurants, bars and shops."],
+["Röhsska Museum","Vasagatan","fun","Museum of design, fashion and craft."],
+["Museum of World Culture","Södra vägen","fun","Exhibitions on cultures and global issues; free entry."],
+["Maritiman","Packhuskajen","fun","A floating museum of ships, including a submarine and a destroyer."],
+["Gothenburg Botanical Garden","Carl Skottsbergs gata","fun","One of Europe’s largest botanical gardens, with greenhouses."],
+["Southern archipelago ferry","Saltholmen","fun","Take a tram to Saltholmen, then a ferry to car-free islands like Styrsö and Vrångö."],
+["Nordstan","City centre","fun","Large shopping centre next to the central station."]]},
+stockholm:{name:"Stockholm",s:[
+["Östermalms Saluhall","Östermalm","food","Classic food hall with seafood, deli counters and lunch spots."],
+["Meatballs for the People","Södermalm","food","Swedish meatballs in many variations."],
+["Drop Coffee","Södermalm","food","Well-regarded specialty coffee roaster."],
+["Vasa Museum","Djurgården","fun","A 17th-century warship, raised from the sea and preserved almost whole."],
+["Skansen","Djurgården","fun","Open-air museum and zoo showing Swedish life through the centuries."],
+["Gröna Lund","Djurgården","fun","Amusement park by the water, with concerts in summer."],
+["Gamla Stan","Old Town","fun","Medieval streets, the Royal Palace and small shops."],
+["ABBA The Museum","Djurgården","fun","Interactive museum about the band."]]},
+malmo:{name:"Malmö",s:[
+["Malmö Saluhall","Östra Hamnen","food","Food hall with a wide mix of cuisines under one roof."],
+["Lilla Torg","Old Town","food","Cobbled square lined with restaurants and cafés."],
+["Möllevången","Möllevångstorget","food","Multicultural market and street-food area."],
+["Ribersborgs Kallbadhus","Ribersborg","fun","Historic bathhouse on a pier, with sauna and sea swimming."],
+["Malmöhus Castle","Slottsparken","fun","Renaissance castle housing museums, set in a park."],
+["Pildammsparken","Pildammarna","fun","Large park with ponds, paths and an outdoor stage."],
+["Turning Torso","Västra Hamnen","fun","Twisting skyscraper that is a landmark of the waterfront."]]},
+copenhagen:{name:"Copenhagen",s:[
+["Torvehallerne","Israels Plads","food","Two glass market halls with Danish smørrebrød, produce and coffee."],
+["Nyhavn","Nyhavn","food","Colourful canal front with many restaurants and bars."],
+["Mikkeller Bar","Vesterbro","food","Craft beer bar from one of Denmark’s best-known breweries."],
+["Tivoli Gardens","City centre","fun","Historic amusement park with gardens, rides and concerts."],
+["The Little Mermaid","Langelinie","fun","The famous bronze statue by the harbour."],
+["Rosenborg Castle","Kongens Have","fun","Renaissance castle with the Danish crown jewels."],
+["Freetown Christiania","Christianshavn","fun","Self-governing neighbourhood with art, cafés and workshops."]]},
+london:{name:"London",s:[
+["Borough Market","Southwark","food","One of the city’s oldest food markets, with produce and street food."],
+["Dishoom","Covent Garden and others","food","Popular Bombay-style café, famous for its breakfasts."],
+["Beigel Bake","Brick Lane","food","Long-running bagel bakery, open very late."],
+["British Museum","Bloomsbury","fun","World history and culture; free to enter the main collection."],
+["Tower of London","Tower Hill","fun","Medieval fortress with the Crown Jewels."],
+["Tate Modern","Bankside","fun","Modern and contemporary art in a former power station."],
+["Hyde Park","Central London","fun","Big royal park with lakes, paths and open-air events."]]},
+paris:{name:"Paris",s:[
+["Marché des Enfants Rouges","Le Marais","food","Covered market with food stalls from around the world."],
+["Breizh Café","Le Marais","food","Buckwheat crêpes and Breton cider."],
+["Berthillon","Île Saint-Louis","food","Renowned ice cream and sorbet shop."],
+["Louvre Museum","1st arrondissement","fun","One of the world’s largest art museums."],
+["Eiffel Tower","Champ de Mars","fun","The city’s iron icon, with viewing platforms."],
+["Montmartre","18th arrondissement","fun","Hilltop village feel, with Sacré-Cœur and artists’ squares."],
+["Musée d’Orsay","7th arrondissement","fun","Impressionist art in a former railway station."]]},
+newyork:{name:"New York",s:[
+["Katz’s Delicatessen","Lower East Side","food","Famous pastrami sandwiches, open since 1888."],
+["Chelsea Market","Chelsea","food","Indoor food hall in a former factory."],
+["Joe’s Pizza","Greenwich Village","food","Classic New York slice."],
+["Central Park","Manhattan","fun","Huge park with lakes, trails and a zoo."],
+["The Metropolitan Museum of Art","Fifth Avenue","fun","One of the largest art museums in the world."],
+["Brooklyn Bridge","Lower Manhattan","fun","Walkable 19th-century bridge with skyline views."],
+["Broadway","Theater District","fun","The home of big musicals and plays."]]}
+};
+var f="all",key="gothenburg",sel=document.getElementById("city"),list=document.getElementById("list"),q=document.getElementById("q"),count=document.getElementById("count");
+Object.keys(C).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=C[k].name;sel.appendChild(o)});
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function render(){
+var c=C[key],s=q.value.trim().toLowerCase();
+document.getElementById("title").textContent=c.name+": eat, wander, play";
+document.title=c.name+" city guide";
+var r=c.s.filter(function(x){return(f==="all"||x[2]===f)&&(!s||(x[0]+" "+x[1]+" "+x[3]).toLowerCase().indexOf(s)>-1)});
+count.textContent=r.length+(r.length===1?" place":" places");
+list.innerHTML=r.length?r.map(function(x){
+var u="https://www.google.com/maps/search/"+encodeURIComponent(x[0]+" "+c.name);
+return '<li data-t="'+x[2]+'"><div><h2>'+esc(x[0])+'</h2><div class="meta">'+(x[2]==="food"?"Food":"Entertainment")+" · "+esc(x[1])+'</div><p class="desc">'+esc(x[3])+'</p>'+(x[4]?'<p class="desc"><a href="'+esc(x[4])+'" target="_blank" rel="sponsored noopener">Book tickets</a></p>':'')+'</div><a class="go" href="'+u+'" target="_blank" rel="noopener">Open map</a></li>'}).join(""):'<li class="empty">No matches. Try a different word or clear the filter.</li>';
+}
+function setCity(k,upd){if(!C[k])k="gothenburg";key=k;sel.value=k;if(upd){try{location.hash=k}catch(e){}}render()}
+sel.addEventListener("change",function(){setCity(sel.value,true)});
+window.addEventListener("hashchange",function(){setCity(location.hash.slice(1),false)});
+document.querySelectorAll(".chip").forEach(function(b){b.addEventListener("click",function(){
+f=b.dataset.f;document.querySelectorAll(".chip").forEach(function(x){x.setAttribute("aria-pressed",x===b)});render()})});
+q.addEventListener("input",render);
+function other(){
+var v=document.getElementById("oc").value.trim(),L=document.getElementById("links");
+if(!v){L.innerHTML="";return}
+var e=encodeURIComponent(v);
+L.innerHTML='<a class="go" target="_blank" rel="noopener" href="https://www.google.com/maps/search/restaurants+in+'+e+'">Food in '+esc(v)+'</a><a class="go" target="_blank" rel="noopener" href="https://www.google.com/maps/search/things+to+do+in+'+e+'">Things to do in '+esc(v)+'</a>';
+}
+document.getElementById("ob").addEventListener("click",other);
+document.getElementById("oc").addEventListener("keydown",function(e){if(e.key==="Enter")other()});
+setCity(location.hash.slice(1),false);
+loadAds();
+</script>
+</body>
+</html>
